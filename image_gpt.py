@@ -47,7 +47,7 @@ class MultiHeadAttention(nn.Module):
         super().__init__()
         # Gonna be a list of the heads in a block.
         # We use ModuleList because these aren't just random objects in a list. These are neural network components belonging to my model. Track them accordingly.
-        # The significance of using a list is also to allow parallel processing. 
+        # The significance of using a list is that this allows us to architecture parallel heads. 
         self.heads = nn.ModuleList([Head(head_size) for head in range(number_heads)]) # Creating a head object and appending to a list. 
         self.Wo = nn.Linear(embedding_length, embedding_length) # Output projection matrix
         self.dropout = nn.Dropout(drop_prob)
@@ -82,12 +82,10 @@ class Block(nn.Module):
         self.layer_norm2 = nn.LayerNorm(embedding_length)
         
     def forward(self, x):
-        x = self.layer_norm1(x)
         # Skip connection, adding input residual to the self attention output
-        x = x + self.self_attention(x)
-        x = self.layer_norm2(x)
+        x = x + self.self_attention(self.layer_norm1(x))
         # Adding the input of the MLP to the output after MLP
-        x = x + self.feed_forward(x)
+        x = x + self.feed_forward(self.layer_norm2(x))
 
         return x
 
