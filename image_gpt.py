@@ -49,11 +49,20 @@ class MultiHeadAttention(nn.Module):
         self.dropout = nn.Dropout(drop_prob)
 
     def forward(self, x):
-        pass
+        # Concatenate outputs of the same tokens from each head. 
+        output = torch.cat([head(x) for head in self.heads], dim=-1)
+        output = self.Wo(output)
+        output = self.dropout(output)
+
+        return output
 
 class MLP(nn.Module):
     def __init(self):
-        pass
+        super().__init__()
+        self.network = nn.Sequential(
+            nn.Linear(embedding_length, 4 * embedding_length), nn.ReLU(),
+            nn.Linear(4*embedding_length, embedding_length), nn.Dropout(drop_prob)
+        )
 
     def forward(self, x):
         pass
