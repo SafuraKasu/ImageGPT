@@ -80,7 +80,7 @@ def get_batch(split):
     for i in random_image_idx:
         print("starting points ", i)
         image,label = data[i]
-        image_flat = image.flatten()
+        image_flat = (image.flatten() * 255).round().long()
         # image_flat_4 = torch.stack(image_flat) #currently contains first 4 images of the train dataset, each as a flattened vector
         # IMPORTANT: first4 is now a 1D list of 4 tensors.
         flattened_images.append(image_flat)
