@@ -78,17 +78,17 @@ def get_batch(split):
     # We need 4 random starting points
     random_image_idx = [random.randint(0, len(data)-1) for _ in range(batch_size)]
     for i in random_image_idx:
-        print("starting points ", i)
+        # print("starting points ", i)
         image,label = data[i]
         image_flat = (image.flatten() * 255).round().long()
         # image_flat_4 = torch.stack(image_flat) #currently contains first 4 images of the train dataset, each as a flattened vector
         # IMPORTANT: first4 is now a 1D list of 4 tensors.
         flattened_images.append(image_flat)
 
-    print("I am inside the function now")
-    print(flattened_images)
+    # print("I am inside the function now")
+    # print(flattened_images)
     batch = torch.stack(flattened_images)
-    print(batch.shape)
+    # print(batch.shape)
     input_list = list()
     target_list = list()
     # 1 starting point per image in the batch, so the loops have to be at the same level and not nested.
@@ -101,22 +101,22 @@ def get_batch(split):
     input_batch = torch.stack(input_list)
     target_batch = torch.stack(target_list)
 
-    print(input_batch.shape)
-    print(target_batch.shape)
+    # print(input_batch.shape)
+    # print(target_batch.shape)
 
     return input_batch, target_batch
 
-xb, yb = get_batch('train')
-print(xb.shape, yb.shape)
-print('----')
+# xb, yb = get_batch('train')
+# # print(xb.shape, yb.shape)
+# # print('----')
 
-for b in range(batch_size): # batch dimension
-    for t in range(block_size): # time dimension
-        context = xb[b, :t+1]
-        target = yb[b,t]
-        print(f"when input is {context.tolist()} the target: {target}")
+# for b in range(batch_size): # batch dimension
+#     for t in range(block_size): # time dimension
+#         context = xb[b, :t+1]
+#         target = yb[b,t]
+#         # print(f"when input is {context.tolist()} the target: {target}")
 
 
 
-# CREATE SPECIAL TOKEN FOR CLASSES
+# CREATE SPECIAL TOKEN FOR CLASSES AND HOW WILL YOU PROMPT? Image-specific generation strategy
 
