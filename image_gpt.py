@@ -3,13 +3,14 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from data_processor import get_batch
-# TODO: Add docstrings to every function and class. 
+# TODO: Add docstrings to every function and class, study specific structure of the network, follow through with dimensions, register_buffer, understand head concatenation line syntax. Observe idx and x, Understand the generate function of the block class.  
 # For every component I create from now on, the constructor provides the tools/ machinery and the forward function guides the input through the structure
 
 # Length of embeddings/ feature size for every embedding 
-embedding_length = 64
+embedding_length = 64 # 64 is the size of the embedding for each token at the moment. dmodel
 drop_prob = 0.0
 block_size = 128
+number_layers = 4 # Determines how many transformer blocks we have. 
 
 class Head(nn.Module):
     def __init__(self, head_size): # Head_size is dk
@@ -45,6 +46,7 @@ class MultiHeadAttention(nn.Module):
         super().__init__()
         # Gonna be a list of the heads in a block.
         # We use ModuleList because these aren't just random objects in a list. These are neural network components belonging to my model. Track them accordingly.
+        # The significance of using a list is also to allow parallel processing. 
         self.heads = nn.ModuleList([Head(head_size) for head in range(number_heads)]) # Creating a head object and appending to a list. 
         self.Wo = nn.Linear(embedding_length, embedding_length) # Output projection matrix
         self.dropout = nn.Dropout(drop_prob)
@@ -68,23 +70,78 @@ class MLP(nn.Module):
     def forward(self, x):
         return self.network(x)
 
+# Bringing the previous classes together as the machinery of a transformer block. 
 class Block(nn.Module):
-    def __init__(self):
-        pass
+    def __init__(self, embedding_length, head_number):
+        super().__init__()
+        head_size = embedding_length//head_number
+        self.self_attention = MultiHeadAttention(head_number, head_size)
+        self.feed_forward = MLP(embedding_length)
+        self.layer_norm1 = nn.LayerNorm(embedding_length)
+        self.layer_norm2 = nn.LayerNorm(embedding_length)
         
     def forward(self, x):
-        pass
+        x = self.layer_norm1(x)
+        # Skip connection, adding input residual to the self attention output
+        x = x + self.self_attention(x)
+        x = self.layer_norm2(x)
+        # Adding the input of the MLP to the output after MLP
+        x = x + self.feed_forward(x)
+
+        return x
+
+
 # GOAL: previous pixel tokens -> probability distribution for next pixel token
 class ImageGPT(nn.Module):
     def __init__(self, vocab_size):
         super().__init__()
         # this will be learned
-        self.token_embedding_table = nn.Embedding(vocab_size, 64) # 64 is the size of the embedding for each token at the moment.  dmodel
+        self.token_embedding_table = nn.Embedding(vocab_size, embedding_length)
+        # To add positional information
+        self.position_embedding_table = nn.Embedding(block_size, embedding_length)
+        # Creating transformer blocks as a sequential architecture using unpacking. We use nn.Sequential for Sequential processing.  
+        self.blocks = nn.Sequential(*[Block(embedding_length, head_number=head_number) for layer in range(number_layers)])
+        self.layer_norm_final = nn.LayerNorm(embedding_length)
+        # Final prediction layer of the transformer, produces raw logits over the whole vocabulary.
+        self.pixel_head = nn.Linear(embedding_length, vocab_size)
+        
 
     def forward(self, idx, targets=None): #xb becomes idx eventually
+        B, T = idx.shape
         token_embedding = self.token_embedding_table(idx)
+        position_embedding = self.position_embedding_table(torch.arange(T, device=device))
+        x = token_embedding + position_embedding
+        x = self.blocks(x)
+        x = self.layer_norm_final(x)
+        logits = self.pixel_head_head(x)
 
-        return token_embedding     
+        if targets is None:
+            loss = None
+
+        else:
+            B,T,C = logits.shape
+            logits = logits.view(B*T, C)
+            targets = targets.view(B*T)
+            loss = F.cross_entropy(logits, targets)
+            
+        return logits, loss    
+
+    def generate(self, idx, max_new_tokens):
+        # idx is (B, T) array of indices in the current context
+        for _ in range(max_new_tokens):
+            # crop idx to the last block_size tokens
+            idx_cond = idx[:, -block_size:]
+            # get the predictions
+            logits, loss = self(idx_cond)
+            # focus only on the last time step
+            logits = logits[:, -1, :] # becomes (B, C)
+            # apply softmax to get probabilities
+            probs = F.softmax(logits, dim=-1) # (B, C)
+            # sample from the distribution
+            idx_next = torch.multinomial(probs, num_samples=1) # (B, 1)
+            # append sampled index to the running sequence
+            idx = torch.cat((idx, idx_next), dim=1) # (B, T+1)
+        return idx
 
 
 xb, yb = get_batch("train")
