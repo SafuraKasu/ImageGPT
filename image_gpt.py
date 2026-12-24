@@ -3,6 +3,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from data_processor import get_batch
+# TODO: Add docstrings to every function and class. 
 # For every component I create from now on, the constructor provides the tools/ machinery and the forward function guides the input through the structure
 
 # Length of embeddings/ feature size for every embedding 
@@ -57,7 +58,7 @@ class MultiHeadAttention(nn.Module):
         return output
 
 class MLP(nn.Module):
-    def __init(self):
+    def __init(self, embedding_length):
         super().__init__()
         self.network = nn.Sequential(
             nn.Linear(embedding_length, 4 * embedding_length), nn.ReLU(),
@@ -65,12 +66,12 @@ class MLP(nn.Module):
         )
 
     def forward(self, x):
-        pass
+        return self.network(x)
 
 class Block(nn.Module):
     def __init__(self):
         pass
-
+        
     def forward(self, x):
         pass
 # GOAL: previous pixel tokens -> probability distribution for next pixel token
