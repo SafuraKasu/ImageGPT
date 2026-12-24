@@ -4,28 +4,30 @@ import torch.nn as nn
 import torch.nn.functional as F
 from data_processor import get_batch
 # For every component I create from now on, the constructor provides the tools/ machinery and the forward function guides the input through the structure
-# These aren't just random objects in a list. These are neural network components belonging to my model. Track them accordingly.
 
 # Length of embeddings/ feature size for every embedding 
 embedding_length = 64
-drop_percentage = 0.0
+drop_prob = 0.0
+block_size = 128
 
-class Head():
+class Head(nn.Module):
     def __init__(self, head_size): # Head_size is dk
         super().__init__()
         #Creating the learnable weight matrices. 
         self.Wq = nn.Linear(embedding_length, head_size, bias=False)
         self.Wk = nn.Linear(embedding_length, head_size, bias=False)
         self.Wv = nn.Linear(embedding_length, head_size, bias=False)
+        self.register_buffer('tril', torch.tril(torch.ones(block_size, block_size)))
+        self.dropout = nn.Dropout(drop_prob) # Not activating at the moment, but keeping for the future for purposes of regularization. 
 
-        self.dropout = nn.Dropout(drop_percentage) # Not activating at the moment, but keeping for the future for purposes of regularization. 
-
-    def forward(self, x, head_size):
+    def forward(self, x):
+        # Follow through as the dimensions change!! as they pass through the head.
         B,T,C = x.shape # batch_size, context_length, embedding_length
         # Obtain query and key projections. 
-        q = self.query(x) 
-        k = self.key(x)
-        similarity_matrix =  q @ k.transpose(-2, -1)*head_size**-0.5
+        q = self.Wq(x) 
+        k = self.Wk(x)
+        # Last dimension of q and k IS the head_size, our scaling factor, dk from the attention formula. 
+        similarity_matrix =  q @ k.transpose(-2, -1)*k.shape[-1]**-0.5
         tril = torch.tril(torch.ones(T, T))
         # Applying the causal mask
         similarity_matrix = similarity_matrix.masked_fill(tril==0, float('-inf'))
@@ -37,8 +39,31 @@ class Head():
 
         return output
 
+class MultiHeadAttention(nn.Module):
+    def __init__(self, number_heads, head_size):
+        super().__init__()
+        # Gonna be a list of the heads in a block.
+        # We use ModuleList because these aren't just random objects in a list. These are neural network components belonging to my model. Track them accordingly.
+        self.heads = nn.ModuleList([Head(head_size) for head in range(number_heads)]) # Creating a head object and appending to a list. 
+        self.Wo = nn.Linear(embedding_length, embedding_length) # Output projection matrix
+        self.dropout = nn.Dropout(drop_prob)
 
+    def forward(self, x):
+        pass
 
+class MLP(nn.Module):
+    def __init(self):
+        pass
+
+    def forward(self, x):
+        pass
+
+class Block(nn.Module):
+    def __init__(self):
+        pass
+
+    def forward(self, x):
+        pass
 # GOAL: previous pixel tokens -> probability distribution for next pixel token
 class ImageGPT(nn.Module):
     def __init__(self, vocab_size):
