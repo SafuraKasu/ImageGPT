@@ -2,6 +2,8 @@
 from data_processor import get_batch
 from image_gpt import ImageGPT
 
+learning_rate = 1e-3
+
 # xb, yb = get_batch('train')
 # model = ImageGPT(vocab_size=256)
 # optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)

@@ -112,21 +112,24 @@ def get_batch(split):
     flattened_images = list()
     random_image_idx = [random.randint(0, len(data)-1) for _ in range(batch_size)]
     for i in random_image_idx:
-        image,label = data[i]
+        image,label = data[i] # We will now use this label for class conditioning.
+        # Class conditioning. We want to use a vocabulary that considers tokens representing the class. We can use this class token as BOS too. 
+        class_token = torch.tensor([256 + label], dtype=torch.long)
         image_flat = (image.flatten() * 255).round().long()
-        flattened_images.append(image_flat)
+        class_conditioned_image_flat = torch.cat([class_token, image_flat]) # Concatenating the class token to the start of the image. 
+        flattened_images.append(class_conditioned_image_flat)
 
     batch = torch.stack(flattened_images)
-    print(batch.shape)
+    print("Batch shape", batch.shape) #Should have total 785 tokens. 784 pixels + 1 class token.
     input_list = list()
     target_list = list()
 
-    for i in range(batch_size):
-        # Last index value is 783
-        input_list.append(batch[i, 0:783]) #783 skipped in splicing and both will contain 783 total elements since both the input and target differ by 1.
-        target_list.append(batch[i, 1:784]) 
-    input_batch = torch.stack(input_list)
-    target_batch = torch.stack(target_list)
+    # for i in range(batch_size):
+    #     # Last index value is 783
+    #     input_list.append(batch[i, 0:784]) #784 skipped in splicing and both will contain 783 total elements since both the input and target differ by 1.
+    #     target_list.append(batch[i, 1:785]) 
+    input_batch = batch[:, :-1]
+    target_batch = batch[:, 1:]
 
     return input_batch, target_batch
 
@@ -136,6 +139,7 @@ xb, yb = get_batch('train')
 print(xb.shape, yb.shape)
 # print('----')
 
+# Auto regressive loop. 
 # for b in range(batch_size): # batch dimension
 #     for t in range(block_size): # time dimension
 #         context = xb[b, :t+1]
