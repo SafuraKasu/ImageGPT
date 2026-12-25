@@ -61,7 +61,7 @@ class MultiHeadAttention(nn.Module):
         return output
 
 class MLP(nn.Module):
-    def __init(self, embedding_length):
+    def __init__(self, embedding_length):
         super().__init__()
         self.network = nn.Sequential(
             nn.Linear(embedding_length, 4 * embedding_length), nn.ReLU(),
@@ -145,6 +145,6 @@ class ImageGPT(nn.Module):
 
 xb, yb = get_batch("train")
 model = ImageGPT(vocab_size=256)
-logits, loss = model(xb)
+logits, loss = model(xb, yb)
 print(logits.shape)
 print(loss)

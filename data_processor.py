@@ -16,11 +16,11 @@ dataset = FashionMNIST(
 
 #Testing
 # image, label = dataset[0]
-#print(image)
-# print(image.shape)
-# print(label)
-# print(type(image.shape))
-# print(type(label))
+# print(image)
+# print(image.shape) #torch.Size([1, 28, 28])
+# print(label) # 9
+# print(type(image.shape)) # <class 'torch.Size'>
+# print(type(label)) # <class 'int'>
 
 # Now that we have run the basic tests, lets flatten the pixels to feed to models.
 # pixels = image.flatten()
@@ -52,7 +52,7 @@ first_image = first_image.long()
 # Preferably our context length should be 784 which is the length of flattened pixels of a 28x28 image
 # However, for now, we shall restrict it to 128 before we run the sanity checks
 # So this is max context length or block size
-block_size = 128
+block_size = 784
 x = first_image[:block_size]
 y = first_image[1:block_size+1]
 
@@ -71,7 +71,7 @@ y = first_image[1:block_size+1]
 
 # Now we've taken care of the time dimension, lets now take care of the batch dimension hehe
 batch_size = 4 # Just how many images we want the model to process in parallel
-def get_batch(split):
+def get_batch_windowed(split):
     data = train_data if split == 'train' else val_data
     flattened_images = list()
     #How will i get 4 random images from training data
@@ -106,15 +106,41 @@ def get_batch(split):
 
     return input_batch, target_batch
 
-# xb, yb = get_batch('train')
-# # print(xb.shape, yb.shape)
-# # print('----')
+def get_batch(split):
+    data = train_data if split == 'train' else val_data
+
+    flattened_images = list()
+    random_image_idx = [random.randint(0, len(data)-1) for _ in range(batch_size)]
+    for i in random_image_idx:
+        image,label = data[i]
+        image_flat = (image.flatten() * 255).round().long()
+        flattened_images.append(image_flat)
+
+    batch = torch.stack(flattened_images)
+    print(batch.shape)
+    input_list = list()
+    target_list = list()
+
+    for i in range(batch_size):
+        # Last index value is 783
+        input_list.append(batch[i, 0:783]) #783 skipped in splicing and both will contain 783 total elements since both the input and target differ by 1.
+        target_list.append(batch[i, 1:784]) 
+    input_batch = torch.stack(input_list)
+    target_batch = torch.stack(target_list)
+
+    return input_batch, target_batch
+
+
+
+xb, yb = get_batch('train')
+print(xb.shape, yb.shape)
+# print('----')
 
 # for b in range(batch_size): # batch dimension
 #     for t in range(block_size): # time dimension
 #         context = xb[b, :t+1]
 #         target = yb[b,t]
-#         # print(f"when input is {context.tolist()} the target: {target}")
+        # print(f"when input is {context.tolist()} the target: {target}")
 
 
 
