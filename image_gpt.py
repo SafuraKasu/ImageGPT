@@ -136,12 +136,12 @@ class ImageGPT(nn.Module):
         return idx
 
 
-xb, yb = get_batch("train")
-model = ImageGPT(vocab_size=266)
-logits, loss = model(xb, yb)
-print(logits.shape)
-print(loss)
-loss.backward()
+# xb, yb = get_batch("train")
+# model = ImageGPT(vocab_size=266)
+# logits, loss = model(xb, yb)
+# print(logits.shape)
+# print(loss)
+# loss.backward()
 
-print(model.token_embedding_table.weight.grad.shape)
-print(model.blocks[0].self_attention.heads[0].Wq.weight.grad.shape)
+# print(model.token_embedding_table.weight.grad.shape)
+# print(model.blocks[0].self_attention.heads[0].Wq.weight.grad.shape)
