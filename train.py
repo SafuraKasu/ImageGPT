@@ -3,7 +3,7 @@
 import torch
 import torch.nn as nn
 from data_processor import get_batch
-from image_gpt import ImageGPT
+from image_gpt import ImageGPT # Can import class too.
 
 batch_size = 4
 learning_rate = 1e-3
