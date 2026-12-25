@@ -118,17 +118,18 @@ class ImageGPT(nn.Module):
 
         else:
             B,T,C = logits.shape
-            logits = logits.view(B*T, C)
-            targets = targets.view(B*T)
+            logits = logits.reshape(B*T, C)
+            targets = targets.reshape(B*T)
             loss = F.cross_entropy(logits, targets)
             
         return logits, loss    
 
+    @torch.no_grad()
     def generate(self, idx, max_new_tokens):
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -block_size:]
             logits, loss = self(idx_cond)
-            logits = logits[:, -1, :] # becomes (B, C)
+            logits = logits[:, -1, :256] # exclude tokens 256-265 from sampling because they are class identification tokens. Now the final probability distribution is produced over the 256 tokens. 
             probs = F.softmax(logits, dim=-1) # (B, C)
             idx_next = torch.multinomial(probs, num_samples=1) # (B, 1)
             idx = torch.cat((idx, idx_next), dim=1) # (B, T+1)
@@ -136,7 +137,11 @@ class ImageGPT(nn.Module):
 
 
 xb, yb = get_batch("train")
-model = ImageGPT(vocab_size=256)
+model = ImageGPT(vocab_size=266)
 logits, loss = model(xb, yb)
 print(logits.shape)
 print(loss)
+loss.backward()
+
+print(model.token_embedding_table.weight.grad.shape)
+print(model.blocks[0].self_attention.heads[0].Wq.weight.grad.shape)

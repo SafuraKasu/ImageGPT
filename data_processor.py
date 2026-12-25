@@ -120,7 +120,7 @@ def get_batch(split):
         flattened_images.append(class_conditioned_image_flat)
 
     batch = torch.stack(flattened_images)
-    print("Batch shape", batch.shape) #Should have total 785 tokens. 784 pixels + 1 class token.
+    # print("Batch shape", batch.shape) #Should have total 785 tokens. 784 pixels + 1 class token.
     input_list = list()
     target_list = list()
 
@@ -135,8 +135,8 @@ def get_batch(split):
 
 
 
-xb, yb = get_batch('train')
-print(xb.shape, yb.shape)
+# xb, yb = get_batch('train')
+# print(xb.shape, yb.shape)
 # print('----')
 
 # Auto regressive loop. 
